@@ -1,0 +1,227 @@
+{
+  "schemaVersion": 1,
+  "id": "dev.proveit.exam",
+  "version": "1.2.0",
+  "name": "Prove It",
+  "summary": "An oral exam on your own essay. An examiner voice asks why and how until it's clear whether you really understand it.",
+  "description": "Prove It examines you out loud on your own essay or notes: it picks the key claims and asks why and how, marking every answer defended, shaky or couldn't explain.\n\n- **\"Prove it on my clipboard\"**: copy your essay from anywhere and it examines that.\n- The exam runs in the background; when it ends, the report card pops up here with your marked paper.\n- **\"How am I doing?\"** shows a live countdown and progress. **\"Retest me\"** drills what you got wrong.\n- **\"Remind me to retest tomorrow\"** sends a reminder with a Retest now button.\n- Teachers: **\"How did the class do?\"**\n\nNeeds the Prove It app running at http://localhost:4747.",
+  "icon": "icon.svg",
+  "categories": ["education", "productivity"],
+  "publisher": { "id": "pub_proveit_terminal_x26", "name": "Prove It (Terminal X26)" },
+  "runtime": { "kind": "local-mcp", "command": "/Users/aaravbhargava/.bun/bin/bun", "args": ["server.ts"] },
+  "permissions": [
+    { "kind": "network", "domains": ["localhost", "127.0.0.1"] },
+    { "kind": "background" },
+    { "kind": "notify" }
+  ],
+  "preferences": [
+    {
+      "name": "DEFAULT_CLAIMS",
+      "title": "Claims per exam",
+      "description": "How many claims the examiner tests when you don't say.",
+      "type": "select",
+      "default": "4",
+      "options": [
+        { "label": "3 (quick)", "value": "3" },
+        { "label": "4", "value": "4" },
+        { "label": "5 (thorough)", "value": "5" }
+      ]
+    },
+    {
+      "name": "DEFAULT_MINUTES",
+      "title": "Time limit",
+      "description": "How long an exam lasts when you don't say.",
+      "type": "select",
+      "default": "2.5",
+      "options": [
+        { "label": "1:30", "value": "1.5" },
+        { "label": "2:30", "value": "2.5" },
+        { "label": "4:00", "value": "4" }
+      ]
+    },
+    {
+      "name": "PROVEIT_URL",
+      "title": "Prove It address",
+      "description": "Where the Prove It app runs. Leave this unless you moved it off port 4747.",
+      "type": "text",
+      "default": "http://127.0.0.1:4747"
+    }
+  ],
+  "tools": [
+    {
+      "name": "start_exam",
+      "title": "Start an oral exam",
+      "description": "Start a Prove It oral exam: an examiner voice questions the student out loud about their essay or notes, to check they understand their own work. Use when the user says prove it, quiz me on my essay, test me on this, examine me, or start my oral exam. If they point at text on screen or read it out, pass it as text; if they say to use what they copied, set from_clipboard. Otherwise it uses the essay loaded in Prove It, or the sample. Runs until the exam ends, then returns the report.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string", "description": "The essay or notes to be examined on, if the user points at text on their screen or dictates it. Leave empty to use what is loaded in Prove It." },
+          "from_clipboard": { "type": "boolean", "description": "True when the user says to use the text they copied (their clipboard)" },
+          "use_sample": { "type": "boolean", "description": "True to use the built-in sample essay (causes of the First World War)" },
+          "claims": { "type": ["number", "string"], "description": "How many claims to test, 3 to 5" },
+          "minutes": { "type": ["number", "string"], "description": "Time limit in minutes, for example 1.5, 2.5 or 4" },
+          "name": { "type": "string", "description": "The student's first name, if they said it" }
+        }
+      },
+      "execution": { "mode": "background", "estimatedDurationMs": 180000 },
+      "confirmation": {
+        "schemaVersion": 1,
+        "root": {
+          "type": "card",
+          "title": "Ready for your oral exam?",
+          "children": [
+            { "type": "text", "text": "The examiner will question you out loud in the Prove It window. Answer in your own words.", "variant": "caption", "color": "muted" },
+            {
+              "type": "stack",
+              "direction": "horizontal",
+              "gap": "md",
+              "children": [
+                {
+                  "type": "select",
+                  "bind": "{{claims}}",
+                  "label": "Claims",
+                  "options": [
+                    { "label": "3", "value": "3" },
+                    { "label": "4", "value": "4" },
+                    { "label": "5", "value": "5" }
+                  ]
+                },
+                {
+                  "type": "select",
+                  "bind": "{{minutes}}",
+                  "label": "Time",
+                  "options": [
+                    { "label": "1:30", "value": "1.5" },
+                    { "label": "2:30", "value": "2.5" },
+                    { "label": "4:00", "value": "4" }
+                  ]
+                }
+              ]
+            },
+            { "type": "textField", "bind": "{{name}}", "label": "Your name", "placeholder": "Optional" },
+            { "type": "toggle", "bind": "{{from_clipboard}}", "label": "Use the essay I copied" }
+          ],
+          "footer": [
+            {
+              "type": "actions",
+              "items": [
+                { "label": "Not now", "role": "cancel" },
+                { "label": "Start exam", "role": "confirm", "color": "accent" }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "retest_weak",
+      "title": "Retest what I got wrong",
+      "description": "Start a new Prove It exam on only the claims the student couldn't explain or was shaky on in their last exam. Use when the user says retest me, quiz me again on what I got wrong, try the weak ones again, or go over my mistakes. Runs until the exam ends, then returns the report.",
+      "inputSchema": { "type": "object", "properties": {} },
+      "execution": { "mode": "background", "estimatedDurationMs": 120000 }
+    },
+    {
+      "name": "exam_status",
+      "title": "How the exam is going",
+      "description": "Check on the Prove It exam that is running now: which claim the student is on, which claims they have defended or failed so far, and the time left. Use when the user asks how they are doing, how the exam is going, how much time is left, or what is left.",
+      "inputSchema": { "type": "object", "properties": {} }
+    },
+    {
+      "name": "exam_results",
+      "title": "Exam results",
+      "description": "Show the report from the last Prove It exam: how many claims the student defended, which ones they wrote but could not explain, and the examiner's note on each. Use when the user asks how they did, for their results, score or report, or what they got wrong.",
+      "inputSchema": { "type": "object", "properties": {} }
+    },
+    {
+      "name": "class_summary",
+      "title": "How the class did",
+      "description": "Summarise every Prove It exam taken on this Mac: how many students took one, the share of claims each defended, and how many claims were couldn't-explain. Use when a teacher asks how the class did, how everyone did, or for class results.",
+      "inputSchema": { "type": "object", "properties": {} }
+    },
+    {
+      "name": "remind_retest",
+      "title": "Remind me to retest",
+      "description": "Schedule a VoiceOS reminder to retest the claims the student couldn't explain in their last Prove It exam, with a Retest now button. Use when the user says remind me to retest, remind me tomorrow, or practise this later. Spacing practice out helps it stick.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "in_minutes": { "type": ["number", "string"], "description": "How many minutes from now: 1440 for tomorrow (the default), 1 for a quick check" }
+        }
+      }
+    },
+    {
+      "name": "stop_exam",
+      "title": "Stop the exam",
+      "description": "End the Prove It exam that is running now and show the report for the claims answered so far. Use when the user says stop the exam, end the exam, I'm done, or cancel the exam.",
+      "inputSchema": { "type": "object", "properties": {} },
+      "confirmation": {
+        "schemaVersion": 1,
+        "root": {
+          "type": "card",
+          "title": "End the exam now?",
+          "children": [
+            { "type": "text", "text": "Claims you've already answered stay in your report. The rest are marked not reached." }
+          ],
+          "footer": [
+            {
+              "type": "actions",
+              "items": [
+                { "label": "Keep going", "role": "cancel" },
+                { "label": "End exam", "role": "confirm", "color": "danger" }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "intents": [
+    {
+      "name": "exam_status",
+      "tool": "exam_status",
+      "description": "Check on the Prove It exam that is running now: claims marked so far and the time left.",
+      "utterances": { "en": ["How am I doing", "How is my exam going", "How much time is left", "How much time do I have", "What claim am I on"] },
+      "response": { "en": "Here's your exam so far." }
+    },
+    {
+      "name": "exam_results",
+      "tool": "exam_results",
+      "description": "Show the report from the last Prove It exam. Not for starting an exam.",
+      "utterances": { "en": ["How did I do", "Show my results", "Show my report", "What did I get wrong", "How did my exam go"] },
+      "response": { "en": "Here's your report." }
+    },
+    {
+      "name": "class_summary",
+      "tool": "class_summary",
+      "description": "Summarise every Prove It exam taken on this Mac, for a teacher.",
+      "utterances": { "en": ["How did the class do", "How did everyone do", "Show class results", "Show me the class"] },
+      "response": { "en": "Here's how everyone did." }
+    },
+    {
+      "name": "remind_tomorrow",
+      "tool": "remind_retest",
+      "description": "Remind the student tomorrow to retest the claims they couldn't explain.",
+      "utterances": { "en": ["Remind me to retest tomorrow", "Remind me tomorrow", "Quiz me again tomorrow"] },
+      "fixedArgs": { "in_minutes": 1440 },
+      "response": { "en": "I'll remind you tomorrow." }
+    },
+    {
+      "name": "remind_soon",
+      "tool": "remind_retest",
+      "description": "Remind the student in a minute to retest the claims they couldn't explain.",
+      "utterances": { "en": ["Remind me to retest in a minute", "Remind me in a minute"] },
+      "fixedArgs": { "in_minutes": 1 },
+      "response": { "en": "I'll remind you in a minute." }
+    },
+    {
+      "name": "stop_exam",
+      "tool": "stop_exam",
+      "description": "End the Prove It exam that is running now.",
+      "utterances": { "en": ["Stop the exam", "End the exam", "I'm done with the exam"] },
+      "response": { "en": "Ending the exam." }
+    }
+  ],
+  "asr": {
+    "vocabulary": ["Prove It", "oral exam", "retest", "clipboard", "Schlieffen", "Franz Ferdinand", "Austria-Hungary", "blank cheque"]
+  }
+}

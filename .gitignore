@@ -1,0 +1,15 @@
+node_modules/
+voiceos/node_modules/
+data/
+
+voiceos/.reminders.json
+video/out/
+video/node_modules
+recorder/out/
+recorder/node_modules/
+dist/
+# A screen capture of the VoiceOS app (shows the account name); re-capture it to re-render the video.
+video/public/voiceos-apps.png
+.DS_Store
+.claude/
+.env

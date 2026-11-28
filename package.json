@@ -1,0 +1,25 @@
+{
+  "name": "proveit",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "PROVEIT_DEV=1 bun --hot server.ts",
+    "start": "bun server.ts",
+    "test:exam": "bun scripts/exam-sim.ts",
+    "verify:voiceos": "cd voiceos && bun verify.ts",
+    "typecheck": "tsc -p .",
+    "voiceos:bridge": "PROVEIT_SYNC=1 npx -y supergateway --stdio \"bun voiceos/server.ts\" --outputTransport streamableHttp --port 4750 --host 127.0.0.1",
+    "build:site": "bun scripts/build-site.ts"
+  },
+  "dependencies": {
+    "@elevenlabs/client": "^1.38.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "proveit-video",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts ProveItDemo out/prove-it-demo.mp4"
+  }
+}
